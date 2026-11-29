@@ -2,7 +2,7 @@
 
 WorldLens compares two to five countries on a single World Bank development indicator (population, GDP per capita, life expectancy and more). It shows a line chart, headline stat cards, plain-language insights and a year-by-year table, and the whole comparison can be shared as a link.
 
-**Live demo:** worldlens-snowy.vercel.app
+**Live demo:** **Live demo:** [https://worldlens-snowy.vercel.app](https://worldlens-snowy.vercel.app)
 
 ## Features
 - Compare 2–5 countries across 8 indicators (add/remove countries as chips)
