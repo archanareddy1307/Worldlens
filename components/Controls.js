@@ -1,6 +1,9 @@
+
+Controls
+ · JS
 "use client";
 import { COLORS, INDICATORS, MAX_COUNTRIES } from "@/lib/data";
-
+ 
 export default function Controls({ countries, names, codes, setCodes, indicator, setIndicator, onCompare, loading }) {
   const available = countries.filter((c) => !codes.includes(c.id));
   return (
@@ -16,9 +19,13 @@ export default function Controls({ countries, names, codes, setCodes, indicator,
             </li>
           ))}
         </ul>
+        {codes.length > 0 && (
+          <button type="button" className="secondary" style={{ marginRight: 8, marginBottom: 8, alignSelf: "flex-start" }}
+            onClick={() => setCodes([])}>Clear all countries</button>
+        )}
         {codes.length < MAX_COUNTRIES && (
           <select aria-label="Add a country" value="" onChange={(e) => e.target.value && setCodes([...codes, e.target.value])}>
-            <option value="">Add a country…</option>
+            <option value="">{codes.length === 0 ? "Choose a country…" : "Add a country…"}</option>
             {available.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         )}
@@ -33,3 +40,5 @@ export default function Controls({ countries, names, codes, setCodes, indicator,
     </section>
   );
 }
+ 
+
