@@ -6,6 +6,7 @@ import { computeInsights, normalizeRows, toCSV } from "@/lib/analysis";
 import { buildQuery, parseParams } from "@/lib/url";
 import { useIndicatorData } from "@/hooks/useIndicatorData";
 import Controls from "@/components/Controls";
+import Rail from "@/components/Rail";
 import Chart from "@/components/Chart";
 import StatCards from "@/components/StatCards";
 import Insights from "@/components/Insights";
@@ -13,9 +14,9 @@ import DataTable from "@/components/DataTable";
 
 export default function Home() {
   const [countries, setCountries] = useState(FALLBACK_COUNTRIES);
-  const [codes, setCodes] = useState(["IN", "CN"]);
+  const [slots, setSlots] = useState(["", ""]); // nothing is pre-selected
   const [indicator, setIndicator] = useState(INDICATORS[0].id);
-  const [applied, setApplied] = useState({ codes: ["IN", "CN"], indicator: INDICATORS[0].id });
+  const [applied, setApplied] = useState({ codes: [], indicator: INDICATORS[0].id });
   const [fromYear, setFromYear] = useState("");
   const [toYear, setToYear] = useState("");
   const [normalised, setNormalised] = useState(false);
@@ -35,7 +36,7 @@ export default function Home() {
 
     const p = parseParams(window.location.search);
     if (p) {
-      setCodes(p.codes); setIndicator(p.indicator);
+      setSlots(p.codes); setIndicator(p.indicator);
       setFromYear(p.from); setToYear(p.to); setNormalised(p.normalised);
       setApplied({ codes: p.codes, indicator: p.indicator });
       load(p.codes, p.indicator);
@@ -57,9 +58,11 @@ export default function Home() {
   }
 
   function compare() {
-    if (codes.length < 2) { setValidation("Pick at least two countries."); return; }
+    const codes = slots.filter(Boolean);
+    if (codes.length < 2) { setValidation("Pick at least two countries to compare."); return; }
     setValidation(""); setFromYear(""); setToYear("");
-    setApplied({ codes: [...codes], indicator });
+    setSlots(codes); // drop empty slots so colours line up
+    setApplied({ codes, indicator });
     load(codes, indicator);
   }
 
@@ -98,68 +101,90 @@ export default function Home() {
   }
 
   return (
-    <main className="wrap">
-      <header>
-        <button className="secondary theme" onClick={toggleTheme}>{theme === "dark" ? "Light mode" : "Dark mode"}</button>
-        <button className="secondary theme logout" onClick={logout}>Log out</button>
-        <h1>WorldLens</h1>
-        <p>Compare up to five countries on one development indicator, year by year.</p>
-      </header>
+    <div className="app">
+      <Rail theme={theme} onToggleTheme={toggleTheme} onLogout={logout} />
+      <div className="main">
+        <header className="topbar">
+          <div>
+            <p className="crumb">Explorer <span aria-hidden="true">/</span> Country comparison</p>
+            <h1>WorldLens</h1>
+            <p className="sub">Compare up to five countries on one development indicator, year by year.</p>
+          </div>
+          <span className="source"><i aria-hidden="true" />World Bank open data</span>
+        </header>
 
-      <Controls countries={countries} names={names} codes={codes} setCodes={setCodes}
-        indicator={indicator} setIndicator={setIndicator} onCompare={compare} loading={status === "loading"} />
+        <div className="workspace">
+          <Controls countries={countries} slots={slots} setSlots={setSlots}
+            indicator={indicator} setIndicator={setIndicator} onCompare={compare} loading={status === "loading"} />
 
-      <div aria-live="polite">
-        {validation && <p className="hint">{validation}</p>}
-        {status === "idle" && <p className="empty">Choose countries and an indicator, then select Compare.</p>}
-        {status === "loading" && <div className="loading" role="status">Fetching data from the World Bank…</div>}
-        {status === "error" && <div className="error" role="alert">{error}</div>}
-      </div>
-
-      {status === "done" && (
-        <>
-          {usingSample && (
-            <div className="banner" role="status">
-              The World Bank API did not respond, so this shows rounded sample data, not official figures.
+          <main className="results">
+            <div aria-live="polite">
+              {validation && <p className="hint">{validation}</p>}
+              {status === "loading" && <div className="loading" role="status">Fetching data from the World Bank…</div>}
+              {status === "error" && <div className="error" role="alert">{error}</div>}
             </div>
-          )}
-          <div className="titlebar">
-            <h2>{heading}</h2>
-            <button className="secondary" onClick={copyLink}>Copy share link</button>
-          </div>
-          <StatCards rows={visibleRows} codes={applied.codes} names={names} unit={ind.unit} />
 
-          <div className="range">
-            <label>From year
-              <input type="number" min={minYear} max={maxYear} value={fromYear}
-                placeholder={String(minYear)} onChange={(e) => setFromYear(e.target.value)} />
-            </label>
-            <label>To year
-              <input type="number" min={minYear} max={maxYear} value={toYear}
-                placeholder={String(maxYear)} onChange={(e) => setToYear(e.target.value)} />
-            </label>
-            <button className="secondary" onClick={() => { setFromYear(""); setToYear(""); }}>Reset years</button>
-            <label className="check">
-              <input type="checkbox" checked={normalised} onChange={(e) => setNormalised(e.target.checked)} />
-              Index to 100 at start
-            </label>
-          </div>
+            {status === "idle" && (
+              <div className="empty-card">
+                <svg viewBox="0 0 220 110" width="220" height="110" aria-hidden="true" focusable="false">
+                  <rect x="14" y="62" width="26" height="40" rx="5" className="ill-bar" />
+                  <rect x="56" y="44" width="26" height="58" rx="5" className="ill-bar" />
+                  <rect x="98" y="52" width="26" height="50" rx="5" className="ill-bar" />
+                  <rect x="140" y="26" width="26" height="76" rx="5" className="ill-bar" />
+                  <path d="M10 70 C50 50 80 62 110 40 S170 20 210 8" className="ill-line" />
+                </svg>
+                <h2>Ready when you are</h2>
+                <p>Choose at least two countries and an indicator, then select Compare.</p>
+              </div>
+            )}
 
-          {visibleRows.length === 0 ? (
-            <div className="error" role="alert">No data in this year range. Widen the range or reset it.</div>
-          ) : (
-            <>
-              <Chart rows={displayRows} codes={applied.codes} names={names} normalised={normalised}
-                ariaLabel={`Line chart. ${insights.items.map((i) => (i.enough ? `${i.name} ${i.growthPct >= 0 ? "up" : "down"} ${Math.abs(i.growthPct).toFixed(1)} percent from ${i.firstYear} to ${i.lastYear}` : i.name)).join(". ")}.`} />
-              <Insights insights={insights} indicatorLabel={ind.label} />
-              <DataTable rows={displayRows} codes={applied.codes} names={names}
-                caption={`${heading}${normalised ? " (indexed, start = 100)" : ""}`} onDownload={downloadCSV} />
-            </>
-          )}
-        </>
-      )}
+            {status === "done" && (
+              <>
+                {usingSample && (
+                  <div className="banner" role="status">
+                    The World Bank API did not respond, so this shows rounded sample data, not official figures.
+                  </div>
+                )}
+                <div className="titlebar">
+                  <h2>{heading}</h2>
+                  <button className="secondary" onClick={copyLink}>Copy share link</button>
+                </div>
+                <StatCards rows={visibleRows} codes={applied.codes} names={names} unit={ind.unit} />
 
-      <footer>Source: World Bank Indicators API (v2), CC BY 4.0. Some countries have missing or older data.</footer>
-    </main>
+                <div className="range">
+                  <label>From year
+                    <input type="number" min={minYear} max={maxYear} value={fromYear}
+                      placeholder={String(minYear)} onChange={(e) => setFromYear(e.target.value)} />
+                  </label>
+                  <label>To year
+                    <input type="number" min={minYear} max={maxYear} value={toYear}
+                      placeholder={String(maxYear)} onChange={(e) => setToYear(e.target.value)} />
+                  </label>
+                  <button className="secondary" onClick={() => { setFromYear(""); setToYear(""); }}>Reset years</button>
+                  <label className="check">
+                    <input type="checkbox" checked={normalised} onChange={(e) => setNormalised(e.target.checked)} />
+                    Index to 100 at start
+                  </label>
+                </div>
+
+                {visibleRows.length === 0 ? (
+                  <div className="error" role="alert">No data in this year range. Widen the range or reset it.</div>
+                ) : (
+                  <>
+                    <Chart rows={displayRows} codes={applied.codes} names={names} normalised={normalised}
+                      ariaLabel={`Line chart. ${insights.items.map((i) => (i.enough ? `${i.name} ${i.growthPct >= 0 ? "up" : "down"} ${Math.abs(i.growthPct).toFixed(1)} percent from ${i.firstYear} to ${i.lastYear}` : i.name)).join(". ")}.`} />
+                    <Insights insights={insights} indicatorLabel={ind.label} />
+                    <DataTable rows={displayRows} codes={applied.codes} names={names}
+                      caption={`${heading}${normalised ? " (indexed, start = 100)" : ""}`} onDownload={downloadCSV} />
+                  </>
+                )}
+              </>
+            )}
+          </main>
+        </div>
+
+        <footer>Source: World Bank Indicators API (v2), CC BY 4.0. Some countries have missing or older data.</footer>
+      </div>
+    </div>
   );
 }

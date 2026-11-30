@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Logo from "@/components/Logo";
 
 export default function Login() {
   const [error, setError] = useState("");
@@ -17,7 +18,6 @@ export default function Login() {
       });
       if (res.ok) {
         const next = new URLSearchParams(window.location.search).get("next") || "/";
-        // Server-side middleware also only serves same-site paths; this guards the client redirect.
         const safe = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/";
         window.location.replace(safe);
         return;
@@ -31,10 +31,9 @@ export default function Login() {
   }
 
   return (
-    <main className="wrap login">
-      <form className="controls loginbox" onSubmit={submit}>
-        <h1>WorldLens</h1>
-        <p>Sign in to continue.</p>
+    <main className="login-page">
+      <form className="login-card" onSubmit={submit}>
+        <div className="brand"><Logo size={44} /><div><strong>WorldLens</strong><small>Sign in to continue</small></div></div>
         <label className="field">Username
           <input name="username" type="text" autoComplete="username" required autoFocus />
         </label>
@@ -42,7 +41,7 @@ export default function Login() {
           <input name="password" type="password" autoComplete="current-password" required />
         </label>
         <div aria-live="polite">{error && <div className="error" role="alert">{error}</div>}</div>
-        <button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <button type="submit" className="primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
     </main>
   );
